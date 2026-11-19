@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/Onlydns/onlydns-mcp/issues"
   },
-  "homepage": "https://github.com/Onlydns/onlydns-mcp#readme",
+  "homepage": "https://www.onlydns.com",
   "bin": {
     "onlydns-mcp": "dist/index.js",
     "@onlydns/mcp": "dist/index.js"
