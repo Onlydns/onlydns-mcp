@@ -158,3 +158,5 @@ npm run dev
 ## License
 
 [MIT](LICENSE) © 2026 OnlyDNS
+
+[![AllMCPs Verified](https://allmcps.com/api/badge/onlydns-mcp)](https://allmcps.com/mcp/onlydns-mcp?verify=ae70e280-662b-48ff-8f0e-558758f81bb8)
