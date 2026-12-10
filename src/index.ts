@@ -64,7 +64,7 @@ async function main(): Promise<void> {
   }
 
   if (parsed.showVersion) {
-    process.stdout.write('@onlydns/mcp v1.1.0\n');
+    process.stdout.write('@onlydns/mcp v1.2.0\n');
     process.exit(0);
   }
 

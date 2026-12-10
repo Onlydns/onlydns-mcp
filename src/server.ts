@@ -14,7 +14,7 @@ export function createOnlyDNSServer(
 ): { server: McpServer; client: OnlyDNSClient } {
   const server = new McpServer({
     name: '@onlydns/mcp',
-    version: '1.1.0',
+    version: '1.2.0',
   });
 
   const client = new OnlyDNSClient(options);

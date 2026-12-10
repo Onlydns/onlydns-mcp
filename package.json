@@ -1,6 +1,6 @@
 {
   "name": "@onlydns/mcp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "mcpName": "io.github.Onlydns/onlydns-mcp",
   "description": "Model Context Protocol (MCP) server for OnlyDNS - manage DNS zones, records, DNSSEC, and TSIG keys.",
   "author": "OnlyDNS <support@onlydns.com>",
