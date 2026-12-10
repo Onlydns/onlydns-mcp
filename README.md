@@ -20,6 +20,7 @@ npm install -g @onlydns/mcp
   - `update_record`: Modify existing DNS records and update TTLs.
   - `delete_record`: Delete specific record values or entire record sets.
   - `set_records`: Batch replace full zone record sets.
+- 🕘 **Zone History**: List the saved versions of a zone (one per published change), compare a version with the current records, and restore it after the user confirms.
 - 🔐 **DNSSEC Management**: Inspect DNSSEC status, fetch DS/DNSKEY records, enable, and disable DNSSEC signing.
 - 🔑 **TSIG Keys**: Generate and manage TSIG keys for secondary DNS zone transfers (AXFR) and RFC 2136 dynamic updates.
 
@@ -119,6 +120,13 @@ Add to your MCP settings or `.cursor/mcp.json`:
 - `update_record(domainName, name, type, value, ttl?)`: Replaces values and/or TTL for a record type.
 - `delete_record(domainName, name, type, value?)`: Deletes a record or specific value.
 - `set_records(domainName, records)`: Batch replaces all records for a zone.
+
+### 🕘 Zone History
+A version of a zone is saved each time its SOA serial changes. How many versions and how many days are kept depends on the account's package.
+- `list_zone_history(domainName, limit?, offset?)`: Lists saved versions (historyId, serial, createdAt), newest first. Read-only.
+- `get_zone_history_records(domainName, historyId)`: Gets the records of a saved version. Read-only.
+- `diff_zone_history(domainName, historyId, againstHistoryId?)`: Shows what restoring a version would change (added, removed, changed record sets), compared with the current records or another version. Read-only.
+- `restore_zone_history(domainName, historyId)`: Replaces all current records with those of the version. Marked destructive; its description tells the model to run `diff_zone_history` first and get the user's confirmation. Never blocked by the daily change limit, and saved as a new version, so it can be undone.
 
 ### 🔐 DNSSEC
 - `get_dnssec(domainName)`: Fetches DNSSEC status and keys (DS, DNSKEY).
