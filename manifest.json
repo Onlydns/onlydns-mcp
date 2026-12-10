@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "onlydns-mcp",
   "display_name": "OnlyDNS MCP Server",
-  "version": "1.0.7",
+  "version": "1.2.0",
   "description": "Model Context Protocol server for OnlyDNS to manage DNS zones, records, DNSSEC, and TSIG keys.",
   "author": {
     "name": "OnlyDNS",
@@ -73,6 +73,22 @@
     {
       "name": "set_records",
       "description": "Bulk set or replace all DNS records for a domain"
+    },
+    {
+      "name": "list_zone_history",
+      "description": "List saved versions of a DNS zone (one per published change), newest first"
+    },
+    {
+      "name": "get_zone_history_records",
+      "description": "Get the DNS records of a saved zone version"
+    },
+    {
+      "name": "diff_zone_history",
+      "description": "Show the changes made since a saved zone version and what restoring it would do"
+    },
+    {
+      "name": "restore_zone_history",
+      "description": "Restore a DNS zone to a saved version (replaces all current records)"
     },
     {
       "name": "get_dnssec",
