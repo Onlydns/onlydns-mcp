@@ -123,10 +123,10 @@ Add to your MCP settings or `.cursor/mcp.json`:
 
 ### 🕘 Zone History
 A version of a zone is saved each time its SOA serial changes. How many versions and how many days are kept depends on the account's package.
-- `list_zone_history(domainName, limit?, offset?)`: Lists saved versions (historyId, serial, createdAt), newest first. Read-only.
+- `list_zone_history(domainName, limit?, offset?)`: Lists saved versions (historyId, serial, createdAt), newest first. The version that matches the current records is not listed. Read-only.
 - `get_zone_history_records(domainName, historyId)`: Gets the records of a saved version. Read-only.
-- `diff_zone_history(domainName, historyId, againstHistoryId?)`: Shows what restoring a version would change (added, removed, changed record sets), compared with the current records or another version. Read-only.
-- `restore_zone_history(domainName, historyId)`: Replaces all current records with those of the version. Marked destructive; its description tells the model to run `diff_zone_history` first and get the user's confirmation. Never blocked by the daily change limit, and saved as a new version, so it can be undone.
+- `diff_zone_history(domainName, historyId, againstHistoryId?)`: Shows the changes made since a version: record sets added since (a restore deletes them), deleted since (a restore adds them back) and changed since (with `from` and `to` values; a restore sets them back). With `againstHistoryId`, the changes from the version to another version. Read-only.
+- `restore_zone_history(domainName, historyId)`: Replaces all current records with those of the version. Marked destructive; its description tells the model to run `diff_zone_history` first and get the user's confirmation. Never blocked by the daily change limit. The records it replaces stay in the history, so it can be undone.
 
 ### 🔐 DNSSEC
 - `get_dnssec(domainName)`: Fetches DNSSEC status and keys (DS, DNSKEY).

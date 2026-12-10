@@ -76,10 +76,22 @@ test('history tools call the API and return versions, records and diffs', async 
     name: 'diff_zone_history',
     arguments: { domainName: 'example.com', historyId: HID },
   })));
-  assert.deepEqual(diff.summary, { added: 1, removed: 0, changed: 1 });
-  assert.equal(diff.version.serial, 2026121001);
-  assert.equal(diff.comparedWith, 'current records');
-  assert.deepEqual(diff.changed[0].after.records, ['192.0.2.1']);
+  assert.equal(diff.from.serial, 2026121001);
+  assert.equal(diff.to, 'current records');
+  assert.match(diff.summary, /^Since this version: 0 record sets added, 1 deleted, 1 changed\. Restoring/);
+  assert.deepEqual(diff.added, []);
+  assert.deepEqual(diff.deleted.map((r: { name: string }) => r.name), ['old.example.com.']);
+  assert.deepEqual(diff.changed[0].from.records, ['192.0.2.1']);
+  assert.deepEqual(diff.changed[0].to.records, ['192.0.2.2']);
+  assert.match(diff.restoring, /adds back the deleted ones/);
+
+  const against = JSON.parse(text(await client.callTool({
+    name: 'diff_zone_history',
+    arguments: { domainName: 'example.com', historyId: HID, againstHistoryId: HID },
+  })));
+  assert.deepEqual(against.to, { historyId: HID });
+  assert.equal(against.restoring, undefined);
+  assert.match(against.summary, /^From this version to version/);
 
   const restored = await client.callTool({
     name: 'restore_zone_history',

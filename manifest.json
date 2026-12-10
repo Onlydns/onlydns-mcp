@@ -84,7 +84,7 @@
     },
     {
       "name": "diff_zone_history",
-      "description": "Show what restoring a saved zone version would change"
+      "description": "Show the changes made since a saved zone version and what restoring it would do"
     },
     {
       "name": "restore_zone_history",

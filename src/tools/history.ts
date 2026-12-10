@@ -36,6 +36,9 @@ async function findPoint(
   return points.find((p) => p.historyId === historyId) ?? null;
 }
 
+const RESTORE_EFFECT =
+  'Restoring the version deletes the record sets added since, adds back the deleted ones and gives the changed ones their old values.';
+
 const historyIdSchema = z
   .string()
   .min(1)
@@ -48,7 +51,8 @@ export function registerHistoryTools(server: McpServer, client: OnlyDNSClient): 
       title: 'List zone history',
       description:
         'List the saved versions of a DNS zone, newest first. A version is saved each time the zone\'s SOA serial ' +
-        'changes (each published change). Each entry has historyId, serial and createdAt (ISO 8601, UTC). ' +
+        'changes (each published change). The version that matches the current records is not listed. ' +
+        'Each entry has historyId, serial and createdAt (ISO 8601, UTC). ' +
         'How many versions and how many days are kept depends on the account\'s package.',
       inputSchema: {
         domainName: z.string().describe('Domain name (e.g. example.com)'),
@@ -94,12 +98,15 @@ export function registerHistoryTools(server: McpServer, client: OnlyDNSClient): 
   server.registerTool(
     'diff_zone_history',
     {
-      title: 'Compare a zone version',
+      title: 'Changes since a zone version',
       description:
-        'Show what restoring a saved zone version would change: record sets that would be added, removed or ' +
-        'changed compared with the current records. With againstHistoryId, compare two saved versions instead ' +
-        '(changes from againstHistoryId to historyId). Record sets are matched by name and type; a set is ' +
-        'changed when its TTL or values differ.',
+        'Show the changes made to a zone since a saved version, and what restoring that version would do. ' +
+        'added: record sets added since the version (restoring deletes them); deleted: record sets deleted since ' +
+        'the version (restoring adds them back); changed: record sets whose TTL or values changed since the ' +
+        'version, with "from" (in the version) and "to" (now) (restoring gives them the "from" values). With ' +
+        'againstHistoryId, show the changes from historyId to that other version instead of to the current ' +
+        'records. Record sets are matched by name and type. When describing the result to the user, say what ' +
+        'changed since the version, not what the version changed.',
       inputSchema: {
         domainName: z.string().describe('Domain name (e.g. example.com)'),
         historyId: historyIdSchema,
@@ -107,31 +114,39 @@ export function registerHistoryTools(server: McpServer, client: OnlyDNSClient): 
           .string()
           .min(1)
           .optional()
-          .describe('Optional: compare with this saved version instead of the current records'),
+          .describe('Optional: show the changes from historyId to this saved version instead of to the current records'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ domainName, historyId, againstHistoryId }) => {
       try {
         const cleanDomain = normalizeDomain(domainName);
-        const [target, base, point] = await Promise.all([
+        const [version, later, point] = await Promise.all([
           client.getHistoryRecords(cleanDomain, historyId),
           againstHistoryId
             ? client.getHistoryRecords(cleanDomain, againstHistoryId)
             : client.getRecords(cleanDomain),
           findPoint(client, cleanDomain, historyId),
         ]);
-        const diff = diffRecords(base, target);
+        const diff = diffRecords(version, later);
         return textResult({
           domain: cleanDomain,
-          version: point ?? { historyId },
-          comparedWith: againstHistoryId ? { historyId: againstHistoryId } : 'current records',
-          summary: {
-            added: diff.added.length,
-            removed: diff.removed.length,
-            changed: diff.changed.length,
-          },
-          ...diff,
+          from: point ?? { historyId },
+          to: againstHistoryId ? { historyId: againstHistoryId } : 'current records',
+          summary: againstHistoryId
+            ? `From this version to version ${againstHistoryId}: ${diff.added.length} record sets added, ` +
+              `${diff.removed.length} deleted, ${diff.changed.length} changed.`
+            : `Since this version: ${diff.added.length} record sets added, ${diff.removed.length} deleted, ` +
+              `${diff.changed.length} changed. ${RESTORE_EFFECT}`,
+          added: diff.added,
+          deleted: diff.removed,
+          changed: diff.changed.map((c) => ({
+            name: c.after.name,
+            type: c.after.type,
+            from: { ttl: c.before.ttl, records: c.before.records },
+            to: { ttl: c.after.ttl, records: c.after.records },
+          })),
+          ...(againstHistoryId ? {} : { restoring: RESTORE_EFFECT }),
         });
       } catch (err: unknown) {
         return errorResult(errorText('comparing zone history', domainName, err));
@@ -146,8 +161,9 @@ export function registerHistoryTools(server: McpServer, client: OnlyDNSClient): 
       description:
         'Replace ALL current DNS records of a zone with those of a saved version. Destructive: records added ' +
         'since that version are removed. Before calling this, call diff_zone_history for the same version, show ' +
-        'the user what will change, and get their explicit confirmation. The restore is itself saved as a new ' +
-        'version, so it can be undone the same way. It is never blocked by the daily change limit. Requires the ' +
+        'the user what changed since the version (which the restore undoes), and get their explicit confirmation. ' +
+        'The records it replaces stay in the history, so it can be undone the same way. It is never blocked by the ' +
+        'daily change limit. Requires the ' +
         'records:write scope.',
       inputSchema: {
         domainName: z.string().describe('Domain name (e.g. example.com)'),
@@ -168,8 +184,8 @@ export function registerHistoryTools(server: McpServer, client: OnlyDNSClient): 
             {
               type: 'text' as const,
               text:
-                `Restored "${cleanDomain}" to ${what}. A new history version will appear once the change is ` +
-                'published.',
+                `Restored "${cleanDomain}" to ${what}. The records it replaced stay in the history (list_zone_history), ` +
+                'so the restore can be undone.',
             },
           ],
         };
