@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "onlydns-mcp",
   "display_name": "OnlyDNS MCP Server",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Model Context Protocol server for OnlyDNS to manage DNS zones, records, DNSSEC, and TSIG keys.",
   "author": {
     "name": "OnlyDNS",
@@ -69,6 +69,10 @@
     {
       "name": "delete_record",
       "description": "Delete a DNS record from a domain"
+    },
+    {
+      "name": "patch_records",
+      "description": "Create, modify and delete several DNS records in one all-or-nothing request"
     },
     {
       "name": "set_records",
