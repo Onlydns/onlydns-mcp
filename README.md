@@ -19,6 +19,7 @@ npm install -g @onlydns/mcp
   - `add_record`: Create new records or append values to existing record sets with automatic domain normalization.
   - `update_record`: Modify existing DNS records and update TTLs.
   - `delete_record`: Delete specific record values or entire record sets.
+  - `patch_records`: Create, modify and delete several record sets in one all-or-nothing request.
   - `set_records`: Batch replace full zone record sets.
 - 🕘 **Zone History**: List the saved versions of a zone (one per published change), compare a version with the current records, and restore it after the user confirms.
 - 🔐 **DNSSEC Management**: Inspect DNSSEC status, fetch DS/DNSKEY records, enable, and disable DNSSEC signing.
@@ -119,6 +120,7 @@ Add to your MCP settings or `.cursor/mcp.json`:
 - `add_record(domainName, name, type, value, ttl?)`: Adds/appends a DNS record (e.g. `A`, `CNAME`, `MX`, `TXT`, `URL`, `PROXY`).
 - `update_record(domainName, name, type, value, ttl?)`: Replaces values and/or TTL for a record type.
 - `delete_record(domainName, name, type, value?)`: Deletes a record or specific value.
+- `patch_records(domainName, changes)`: Applies a list of changes (`{action, name, type, ttl?, records?}` with action `create`, `modify` or `delete`), all or none. Records that are not named are left alone. Marked destructive.
 - `set_records(domainName, records)`: Batch replaces all records for a zone.
 
 ### 🕘 Zone History

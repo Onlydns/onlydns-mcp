@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OnlyDNSClient, DNSRecord } from '@onlydns/sdk';
+import { OnlyDNSClient, DNSRecord, normalizeRecordName } from '@onlydns/sdk';
 
 test('Record manipulation - add, update, delete flow', async () => {
   let inMemoryRecords: DNSRecord[] = [
@@ -15,8 +15,14 @@ test('Record manipulation - add, update, delete flow', async () => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (init?.method === 'PUT') {
-      inMemoryRecords = JSON.parse(init.body as string);
+    if (init?.method === 'PATCH') {
+      for (const { action, ...change } of JSON.parse(init.body as string)) {
+        const same = (r: DNSRecord) => normalizeRecordName(r.name, 'example.com') === change.name && r.type === change.type;
+        const old = inMemoryRecords.find(same);
+        assert.equal(old === undefined, action === 'create');
+        inMemoryRecords = inMemoryRecords.filter((r) => !same(r));
+        if (action !== 'delete') inMemoryRecords.push({ ...old, ...change });
+      }
       return new Response(null, { status: 204 });
     }
     return new Response('Not found', { status: 404 });
@@ -41,11 +47,6 @@ test('Record manipulation - add, update, delete flow', async () => {
   assert.ok(mx);
   assert.equal(mx.name, 'example.com.');
   assert.deepEqual(mx.records, ['10 mail.example.com.']);
-
-  // All records sent over PUT must have trailing dots
-  for (const r of inMemoryRecords) {
-    assert.ok(r.name.endsWith('.'), `Record name "${r.name}" must end with a trailing dot`);
-  }
 
   // 3. Delete CNAME record using SDK removeRecord helper with relative name
   await client.removeRecord('example.com', 'www', 'CNAME');

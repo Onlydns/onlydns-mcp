@@ -234,7 +234,68 @@ export function registerRecordTools(server: McpServer, client: OnlyDNSClient): v
     }
   );
 
-  // 5. Replace All Records (Bulk)
+  // 5. Create, modify and delete several record sets
+  server.registerTool(
+    'patch_records',
+    {
+      title: 'Patch records',
+      description:
+        'Create, modify and delete individual DNS record sets in one request. All changes are applied, or none; ' +
+        'records that are not named are left alone, so prefer this over set_records unless the whole zone is to be replaced. ' +
+        'Each change is matched by name and type, and each name and type can be used once. Actions: ' +
+        '"create" needs ttl and records and fails if the record set exists; ' +
+        '"modify" takes ttl, records or both, keeps what is omitted, and its records replace ALL values of the record set; ' +
+        '"delete" removes the whole record set and takes no ttl or records (to remove one value, use modify with the values to keep). ' +
+        'Deletes are applied first, so a CNAME can be replaced by an A record in one call.',
+      inputSchema: {
+        domainName: z.string().describe('Domain name (e.g. example.com)'),
+        changes: z
+          .array(
+            z.object({
+              action: z.enum(['create', 'modify', 'delete']).describe('What to do with the record set'),
+              name: z
+                .string()
+                .min(1)
+                .describe('Record name: relative ("www", "@" for the domain itself) or full ("www.example.com")'),
+              type: z.string().min(1).describe('Record type (e.g. "A", "CNAME", "TXT")'),
+              ttl: z.number().int().min(1).optional().describe('TTL in seconds'),
+              records: z
+                .array(z.string())
+                .min(1)
+                .optional()
+                .describe('All values of the record set (e.g. ["1.2.3.4"])'),
+            })
+          )
+          .min(1)
+          .describe('Changes to apply'),
+      },
+      annotations: { destructiveHint: true, idempotentHint: false, readOnlyHint: false, openWorldHint: true },
+    },
+    async ({ domainName, changes }) => {
+      try {
+        const cleanDomain = normalizeDomain(domainName);
+        await client.patchRecords(cleanDomain, changes);
+        const lines = changes.map(
+          (c) => `- ${c.action} ${normalizeRecordName(c.name, cleanDomain)} ${normalizeRecordType(c.type)}`
+        );
+        return {
+          content: [
+            { type: 'text', text: `Applied ${changes.length} change(s) to "${cleanDomain}":\n${lines.join('\n')}` },
+          ],
+        };
+      } catch (err: unknown) {
+        const error = err as Error;
+        return {
+          content: [
+            { type: 'text', text: `Error patching records for "${domainName}": ${error.message}` },
+          ],
+          isError: true,
+        };
+      }
+    }
+  );
+
+  // 6. Replace All Records (Bulk)
   server.tool(
     'set_records',
     'Completely replace ALL DNS records in a zone with a new list of records. Warning: destructive if omitted records are intended to be preserved.',
